@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b4332" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>KERALA OPEN WORLD 3D • കേരള ഓപ്പൺ വേൾഡ് 3D</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Fullscreen 3D Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- MAIN MENU SCREEN -->
+  <div id="screen-main-menu" class="overlay-screen">
+    <div class="menu-card">
+      <div class="kerala-badge">🌴 GOD'S OWN COUNTRY • 14 DISTRICTS</div>
+      <h1 id="menu-title">കേരള ഓപ്പൺ വേൾഡ് 3D</h1>
+      <p id="menu-subtitle" class="subtitle">ദൈവത്തിന്റെ സ്വന്തം നാട് • റിയലിസ്റ്റിക് ഡ്രൈവിംഗ് സിമുലേറ്റർ</p>
+      <div id="menu-money" class="wallet-pill">₹2500 • 0 XP</div>
+
+      <div class="menu-buttons">
+        <button id="btn-start-game" class="btn-primary">കളി ആരംഭിക്കുക</button>
+        <button id="btn-open-garage" class="btn-secondary">വാഹനം തിരഞ്ഞെടുക്കുക</button>
+        <button id="btn-open-map" class="btn-secondary">മാപ്പ്</button>
+        <button id="btn-open-settings" class="btn-secondary">ക്രമീകരണങ്ങൾ</button>
+      </div>
+      <div class="controls-hint">
+        Desktop: WASD / Arrows • Space: Handbrake • C: Camera • H: Horn • L: Lights • R: Reverse
+      </div>
+    </div>
+  </div>
+
+  <!-- GARAGE / VEHICLE SELECTION SCREEN -->
+  <div id="screen-garage" class="overlay-screen hidden">
+    <div class="panel-container">
+      <div class="panel-header">
+        <button id="btn-garage-back" class="btn-back">തിരികെ പോകുക</button>
+        <h2 id="garage-title">ഗാരേജ്</h2>
+        <button id="btn-garage-drive" class="btn-go">യാത്ര ആരംഭിക്കുക</button>
+      </div>
+      <div id="garage-grid" class="garage-grid"></div>
+    </div>
+  </div>
+
+  <!-- 14-DISTRICT KERALA MAP SCREEN -->
+  <div id="screen-map" class="overlay-screen hidden">
+    <div class="panel-container">
+      <div class="panel-header">
+        <button id="btn-map-back" class="btn-back">തിരികെ പോകുക</button>
+        <h2 id="map-title">മാപ്പ്</h2>
+        <button id="btn-map-drive" class="btn-go">യാത്ര ആരംഭിക്കുക</button>
+      </div>
+      <div id="map-districts-list" class="districts-grid"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS SCREEN -->
+  <div id="screen-settings" class="overlay-screen hidden">
+    <div class="panel-container settings-box">
+      <div class="panel-header">
+        <button id="btn-settings-back" class="btn-back">തിരികെ പോകുക</button>
+        <h2 id="settings-title">ക്രമീകരണങ്ങൾ</h2>
+        <div></div>
+      </div>
+      <div id="settings-list" class="settings-list"></div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD & MOBILE CONTROLS -->
+  <div id="game-hud" class="hud-layer hidden">
+    <!-- Top Bar -->
+    <div class="hud-top">
+      <div class="hud-left-cluster">
+        <canvas id="minimap-canvas" width="110" height="165"></canvas>
+        <div class="hud-info-stack">
+          <div id="hud-district" class="hud-pill">📍 എറണാകുളം</div>
+          <div class="hud-pill wallet-row">
+            <span id="hud-money">₹2500</span>
+            <span id="hud-xp">0 XP</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rear-view Mirror (Visible in 1st Person Cockpit) -->
+      <div id="rear-mirror-hud" class="rear-mirror hidden">
+        <span id="mirror-label-text">റിയർ വ്യൂ മിറർ</span>
+        <div class="mirror-road-sim">🛣️</div>
+      </div>
+
+      <div class="hud-top-actions">
+        <button id="btn-camera" class="hud-icon-btn">ക്യാമറ</button>
+        <button id="btn-hud-map" class="hud-icon-btn">🗺️ മാപ്പ്</button>
+        <button id="btn-hud-garage" class="hud-icon-btn">🚌 ഗാരേജ്</button>
+        <button id="btn-hud-menu" class="hud-icon-btn">⏸️</button>
+      </div>
+    </div>
+
+    <!-- Mission Card -->
+    <div class="hud-mission-bar">
+      <div id="hud-mission-text">ദൗത്യമില്ല — സ്വതന്ത്ര യാത്ര</div>
+      <button id="btn-mission-action" class="mission-btn">പുതിയ ദൗത്യം എടുക്കുക</button>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="hud-toast" class="hud-toast hidden"></div>
+
+    <!-- Center Speedometer & Vehicle Toggles -->
+    <div class="hud-bottom-center">
+      <div class="toggle-strip">
+        <button id="btn-ind-left" class="mini-btn">⬅️</button>
+        <button id="btn-headlights" class="mini-btn">💡 ലൈറ്റ്</button>
+        <button id="btn-horn" class="mini-btn">📢 ഹോൺ</button>
+        <button id="btn-reverse" class="mini-btn">🔄 റിവേഴ്സ്</button>
+        <button id="btn-siren" class="mini-btn hidden">🚨</button>
+        <button id="btn-ind-right" class="mini-btn">➡️</button>
+      </div>
+      <div class="speedo-cluster">
+        <span id="hud-gear" class="gear-badge">N</span>
+        <span id="hud-speed" class="speed-val">0</span>
+        <span id="hud-speed-unit" class="speed-unit">കി.മീ/മ</span>
+      </div>
+    </div>
+
+    <!-- Left Controls: Steering Wheel OR Left/Right Buttons -->
+    <div class="controls-left">
+      <div id="wheel-control-wrap" class="wheel-wrap">
+        <div id="steering-wheel-ui" class="steering-wheel">
+          <div class="wheel-spoke-h"></div>
+          <div class="wheel-spoke-v"></div>
+          <div class="wheel-hub">KL</div>
+        </div>
+      </div>
+
+      <div id="buttons-control-wrap" class="steer-btns hidden">
+        <button id="btn-steer-left" class="touch-btn steer-btn">◀ <span id="lbl-left">ഇടത്</span></button>
+        <button id="btn-steer-right" class="touch-btn steer-btn"><span id="lbl-right">വലത്</span> ▶</button>
+      </div>
+    </div>
+
+    <!-- Right Controls: Handbrake, Brake, Accelerator -->
+    <div class="controls-right">
+      <button id="btn-handbrake" class="touch-btn handbrake-btn">🅿️ ഹാൻഡ്‌ബ്രേക്ക്</button>
+      <div class="pedals-row">
+        <button id="btn-brake" class="touch-btn brake-pedal">ബ്രേക്ക്</button>
+        <button id="btn-accel" class="touch-btn accel-pedal">ആക്സിലറേറ്റർ</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
