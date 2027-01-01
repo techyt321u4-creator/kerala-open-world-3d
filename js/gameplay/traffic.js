@@ -40,36 +40,68 @@ export class TrafficSystem {
       });
     }
 
-    // Kerala Pedestrians walking near town plazas
-    const pedCount = quality === 'low' ? 14 : 28;
-    const shirtColors = [0xffffff, 0x1e88e5, 0x43a047, 0xfdd835, 0xe53935, 0x8e24aa];
+    // Kerala Pedestrians walking naturally along town roadsides & bus stops
+    const pedCount = quality === 'low' ? 20 : 42;
+    const shirtColors = [0xffffff, 0x1e88e5, 0x43a047, 0xfdd835, 0xe53935, 0x8e24aa, 0xfb8c00];
     const munduMat = new THREE.MeshLambertMaterial({ color: 0xfafafa });
+    const pantsMat = new THREE.MeshLambertMaterial({ color: 0x263238 });
     const headMat = new THREE.MeshLambertMaterial({ color: 0x8d5524 });
 
     for (let i = 0; i < pedCount; i++) {
       const d = KERALA_DISTRICTS[i % KERALA_DISTRICTS.length];
-      const ang = (i * 1.3) % (Math.PI * 2);
-      const radius = 29 + (i % 3) * 4;
+      const shirtMat = new THREE.MeshLambertMaterial({ color: shirtColors[i % shirtColors.length] });
+      const legMat = i % 2 === 0 ? munduMat : pantsMat;
 
       const pedGroup = new THREE.Group();
-      const legs = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.85, 0.25), munduMat);
-      legs.position.y = 0.42;
-      const torso = new THREE.Mesh(
-        new THREE.BoxGeometry(0.42, 0.65, 0.26),
-        new THREE.MeshLambertMaterial({ color: shirtColors[i % shirtColors.length] })
-      );
-      torso.position.y = 1.15;
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.58, 0.24), shirtMat);
+      torso.position.y = 1.10;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), headMat);
-      head.position.y = 1.65;
-      pedGroup.add(legs, torso, head);
+      head.position.y = 1.56;
+
+      const legL = new THREE.Group();
+      legL.position.set(-0.10, 0.76, 0);
+      const legLMesh = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.72, 0.15), legMat);
+      legLMesh.position.y = -0.36;
+      legL.add(legLMesh);
+
+      const legR = new THREE.Group();
+      legR.position.set(0.10, 0.76, 0);
+      const legRMesh = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.72, 0.15), legMat);
+      legRMesh.position.y = -0.36;
+      legR.add(legRMesh);
+
+      const armL = new THREE.Group();
+      armL.position.set(-0.28, 1.32, 0);
+      const armLMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.50, 0.12), shirtMat);
+      armLMesh.position.y = -0.24;
+      armL.add(armLMesh);
+
+      const armR = new THREE.Group();
+      armR.position.set(0.28, 1.32, 0);
+      const armRMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.50, 0.12), shirtMat);
+      armRMesh.position.y = -0.24;
+      armR.add(armRMesh);
+
+      pedGroup.add(torso, head, legL, legR, armL, armR);
       scene.add(pedGroup);
+
+      // Walk along sidewalk/bus-stop line near each district
+      const sideSign = i % 2 === 0 ? 1 : -1;
+      const walkAlongX = (i % 3 === 0);
+      const offset = 13 + (i % 4) * 5;
+      const startX = walkAlongX ? d.x - 28 : d.x + sideSign * offset;
+      const startZ = walkAlongX ? d.z + sideSign * offset : d.z - 28;
+      const endX = walkAlongX ? d.x + 28 : startX;
+      const endZ = walkAlongX ? startZ : d.z + 28;
 
       this.pedestrians.push({
         group: pedGroup,
-        district: d,
-        angle: ang,
-        radius,
-        speed: (i % 2 === 0 ? 1 : -1) * (0.04 + (i % 3) * 0.015)
+        legL, legR, armL, armR,
+        startX, startZ, endX, endZ,
+        t: (i * 0.23) % 1,
+        dir: i % 2 === 0 ? 1 : -1,
+        speed: 1.5 + (i % 4) * 0.35, // m/s walking speed
+        animPhase: i * 0.9
       });
     }
   }
@@ -113,14 +145,33 @@ export class TrafficSystem {
       }
     }
 
-    // Update Pedestrians
+    // Update Walking Pedestrians with leg & arm swing animation
     for (const p of this.pedestrians) {
-      p.angle += p.speed * safeDt;
-      const px = p.district.x + Math.cos(p.angle) * p.radius;
-      const pz = p.district.z + Math.sin(p.angle) * p.radius;
+      const dx = p.endX - p.startX;
+      const dz = p.endZ - p.startZ;
+      const pathLen = Math.hypot(dx, dz) || 1;
+
+      p.t += (p.dir * p.speed * safeDt) / pathLen;
+      if (p.t >= 1) {
+        p.t = 1;
+        p.dir = -1;
+      } else if (p.t <= 0) {
+        p.t = 0;
+        p.dir = 1;
+      }
+
+      const px = p.startX + dx * p.t;
+      const pz = p.startZ + dz * p.t;
       const py = getTerrainHeight(px, pz);
       p.group.position.set(px, py, pz);
-      p.group.rotation.y = -p.angle + (p.speed > 0 ? 0 : Math.PI);
+      p.group.rotation.y = Math.atan2(dx * p.dir, dz * p.dir);
+
+      p.animPhase += safeDt * p.speed * 4.5;
+      const swing = Math.sin(p.animPhase) * 0.55;
+      p.legL.rotation.x = swing;
+      p.legR.rotation.x = -swing;
+      p.armL.rotation.x = -swing * 0.7;
+      p.armR.rotation.x = swing * 0.7;
     }
   }
 }

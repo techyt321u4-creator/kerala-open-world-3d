@@ -6,6 +6,7 @@ import { buildRoads } from './world/roads.js';
 import { buildEnvironment } from './world/environment.js';
 import { buildVehicleMesh } from './vehicles/vehicleMesh.js';
 import { VehiclePhysics } from './vehicles/vehiclePhysics.js';
+import { DriverController } from './vehicles/driverController.js';
 import { SoundEngine } from './audio/soundEngine.js';
 import { TrafficSystem } from './gameplay/traffic.js';
 import { WeatherSystem } from './gameplay/weather.js';
@@ -84,12 +85,29 @@ class KeralaOpenWorldGame {
       onFastTravel: districtId => {
         const d = getDistrictById(districtId);
         if (d && this.physics) {
+          if (this.driver && this.driver.isOnFoot) this.toggleExitEnter(true);
           this.physics.resetAt(d.x, d.elevation + 0.5, d.z + 18, Math.PI);
           this.saveState.currentDistrictId = d.id;
           writeSave(this.saveState);
           this.startDriving();
           const name = this.saveState.settings.lang === 'ml' ? d.nameMl : d.nameEn;
           this.hud.showToast(`${t(this.saveState.settings.lang, 'welcomeDistrict')} ${name}!`);
+        }
+      },
+      onSwitchMapRegion: (districtId, weatherMode) => {
+        const d = getDistrictById(districtId);
+        if (d && this.physics) {
+          if (this.driver && this.driver.isOnFoot) this.toggleExitEnter(true);
+          this.physics.resetAt(d.x, d.elevation + 0.5, d.z + 18, Math.PI);
+          this.saveState.currentDistrictId = d.id;
+          if (weatherMode && this.weather) {
+            this.saveState.settings.weather = weatherMode;
+            this.weather.setWeather(weatherMode);
+          }
+          writeSave(this.saveState);
+          this.startDriving();
+          const name = this.saveState.settings.lang === 'ml' ? d.nameMl : d.nameEn;
+          this.hud.showToast(`🗺️ ${name}`, 2500);
         }
       },
       onUpdateSetting: (key, val) => {
@@ -218,14 +236,43 @@ class KeralaOpenWorldGame {
       });
     }
 
+    const exitBtn = document.getElementById('btn-exit-enter');
+    if (exitBtn) {
+      exitBtn.addEventListener('click', () => this.toggleExitEnter(false));
+    }
+
     window.addEventListener('keydown', e => {
       if (e.code === 'Escape' && this.isPlaying) {
         this.isPlaying = false;
         this.soundEngine.setEnabled(false);
         writeSave(this.saveState);
         this.menus.showScreen('pause');
+      } else if (e.code === 'KeyF' && this.isPlaying) {
+        this.toggleExitEnter(false);
       }
     });
+  }
+
+  toggleExitEnter(forceEnter = false) {
+    if (!this.driver || !this.physics) return;
+    const exitBtn = document.getElementById('btn-exit-enter');
+    if (forceEnter) {
+      this.driver.enterVehicle();
+      if (exitBtn) exitBtn.textContent = '🚪 ഇറങ്ങുക';
+      return;
+    }
+
+    if (!this.driver.isOnFoot) {
+      this.driver.exitVehicle(this.physics);
+      if (exitBtn) exitBtn.textContent = '🚌 കയറുക';
+      this.hud.showToast('🚶 ഇറങ്ങി — നടക്കുക (Walk around)', 2000);
+    } else if (this.driver.canEnterVehicle(this.physics)) {
+      this.driver.enterVehicle();
+      if (exitBtn) exitBtn.textContent = '🚪 ഇറങ്ങുക';
+      this.hud.showToast('🚌 വാഹനത്തിൽ കയറി!', 1800);
+    } else {
+      this.hud.showToast('വാഹനത്തിനടുത്തേക്ക് നടക്കുക (Walk closer to vehicle)', 2200);
+    }
   }
 
   startDriving() {
@@ -242,11 +289,11 @@ class KeralaOpenWorldGame {
     this.hud.showToast(`📷 ${labels[this.cameraMode]}`, 1600);
   }
 
-  _getNearestDistrict() {
+  _getNearestDistrict(px = this.physics.x, pz = this.physics.z) {
     let best = KERALA_DISTRICTS[0];
     let bestDist = Infinity;
     for (const d of KERALA_DISTRICTS) {
-      const dist = Math.hypot(this.physics.x - d.x, this.physics.z - d.z);
+      const dist = Math.hypot(px - d.x, pz - d.z);
       if (dist < bestDist) {
         bestDist = dist;
         best = d;
@@ -256,6 +303,16 @@ class KeralaOpenWorldGame {
   }
 
   _updateCamera(dt) {
+    if (this.driver && this.driver.isOnFoot) {
+      const d = this.driver;
+      const targetX = d.x - Math.sin(d.heading) * 4.5;
+      const targetZ = d.z - Math.cos(d.heading) * 4.5;
+      const targetY = d.y + 2.4;
+      this.camera.position.lerp(new THREE.Vector3(targetX, targetY, targetZ), Math.min(1, dt * 8));
+      this.camera.lookAt(d.x + Math.sin(d.heading) * 3, d.y + 1.3, d.z + Math.cos(d.heading) * 3);
+      return;
+    }
+
     const p = this.physics;
     const spec = p.spec;
 
@@ -311,27 +368,39 @@ class KeralaOpenWorldGame {
 
     if (this.isPlaying && this.physics) {
       const input = this.input.getInput();
-      this.physics.update(dt, input, (x, z) => this.roads.getSurfaceHeight(x, z), this.playerMesh, timeSec);
+      const onFoot = this.driver && this.driver.isOnFoot;
+
+      if (onFoot) {
+        this.driver.update(dt, input, (x, z) => this.roads.getSurfaceHeight(x, z));
+        this.soundEngine.update(0, this.physics.spec.maxSpeed, false, timeSec);
+      } else {
+        this.physics.update(dt, input, (x, z) => this.roads.getSurfaceHeight(x, z), this.playerMesh, timeSec);
+        this.soundEngine.update(
+          this.physics.getSpeedKmh(),
+          this.physics.spec.maxSpeed,
+          this.physics.spec.hasSiren && input.siren,
+          timeSec
+        );
+      }
+
       this._updateCamera(dt);
 
-      this.soundEngine.update(
-        this.physics.getSpeedKmh(),
-        this.physics.spec.maxSpeed,
-        this.physics.spec.hasSiren && input.siren,
-        timeSec
-      );
+      const px = onFoot ? this.driver.x : this.physics.x;
+      const py = onFoot ? this.driver.y : this.physics.y;
+      const pz = onFoot ? this.driver.z : this.physics.z;
+      const pSpeed = onFoot ? 0 : this.physics.getSpeedKmh();
 
-      this.traffic.update(dt, this.physics.x, this.physics.z);
+      this.traffic.update(dt, px, pz);
       this.terrain.update(timeSec);
-      this.weather.update(dt, this.physics.x, this.physics.y, this.physics.z, this.env);
+      this.weather.update(dt, px, py, pz, this.env);
 
-      const nearest = this._getNearestDistrict();
+      const nearest = this._getNearestDistrict(px, pz);
       this.saveState.currentDistrictId = nearest.id;
 
       const missionInfo = this.missions.update(
-        this.physics.x,
-        this.physics.z,
-        this.physics.getSpeedKmh(),
+        px,
+        pz,
+        pSpeed,
         timeSec,
         () => {
           this.hud.showToast(t(this.saveState.settings.lang, 'dropoffPrompt'), 3200);

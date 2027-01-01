@@ -700,3 +700,29 @@ button:active {
   color: #80cbc4;
   font-weight: 700;
 }
+
+/* Exit/Enter Driver Button & Map Regions Bar */
+.exit-enter-btn {
+  background: rgba(255, 179, 0, 0.9) !important;
+  color: #111 !important;
+  font-weight: 700;
+}
+.map-regions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.region-chip {
+  background: rgba(0, 150, 136, 0.28);
+  border: 1px solid rgba(128, 203, 196, 0.45);
+  color: #e0f2f1;
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.region-chip:hover {
+  background: rgba(0, 150, 136, 0.55);
+}

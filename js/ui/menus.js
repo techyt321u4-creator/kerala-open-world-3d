@@ -214,6 +214,28 @@ export class MenuController {
 
   renderMap(state) {
     const lang = state.settings.lang;
+    const regionsBar = document.getElementById('map-regions-bar');
+    if (regionsBar) {
+      const regions = [
+        { id: 'ernakulam', labelMl: '🏙️ കൊച്ചി മെട്രോ സിറ്റി', labelEn: '🏙️ Kochi Metro City', weather: 'sunny' },
+        { id: 'idukki', labelMl: '⛰️ മൂന്നാർ & ഇടുക്കി ഹിൽസ്', labelEn: '⛰️ Munnar & Idukki Hills', weather: 'fog' },
+        { id: 'alappuzha', labelMl: '🌴 ആലപ്പുഴ ഗ്രാമം & കായൽ', labelEn: '🌴 Alappuzha Village & Backwaters', weather: 'sunny' },
+        { id: 'kozhikode', labelMl: '🌊 മലബാർ കോസ്റ്റൽ ഹൈവേ', labelEn: '🌊 Malabar Coastal Highway', weather: 'rain' },
+        { id: 'thiruvananthapuram', labelMl: '🏛️ തിരുവനന്തപുരം നഗരം', labelEn: '🏛️ Trivandrum Capital', weather: 'sunny' }
+      ];
+      regionsBar.innerHTML = '';
+      for (const r of regions) {
+        const chip = document.createElement('button');
+        chip.className = 'region-chip';
+        chip.textContent = lang === 'ml' ? r.labelMl : r.labelEn;
+        chip.addEventListener('click', () => {
+          this.cb.onSwitchMapRegion(r.id, r.weather);
+          this.showScreen('hud');
+        });
+        regionsBar.appendChild(chip);
+      }
+    }
+
     const list = document.getElementById('map-districts-list');
     if (!list) return;
     list.innerHTML = '';
