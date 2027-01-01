@@ -32,6 +32,33 @@ class KeralaOpenWorldGame {
     this.menus = new MenuController({
       getState: () => this.saveState,
       onStartGame: () => this.startDriving(),
+      onPause: () => {
+        this.isPlaying = false;
+        this.soundEngine.setEnabled(false);
+        writeSave(this.saveState);
+      },
+      onRestartGame: () => {
+        const d = getDistrictById(this.saveState.currentDistrictId) || KERALA_DISTRICTS[6];
+        if (this.physics) {
+          this.physics.resetAt(d.x, d.elevation + 0.5, d.z + 18, Math.PI, true);
+        }
+        if (this.missions) this.missions.cancelMission();
+        this.startDriving();
+        this.hud.showToast('🔄 Trip Restarted!', 2000);
+      },
+      onStartCuratedMission: missionDef => {
+        if (this.missions) {
+          const m = this.missions.startCuratedMission(missionDef);
+          if (this.physics) {
+            this.physics.resetAt(m.fromDist.x, m.fromDist.elevation + 0.5, m.fromDist.z + 18, Math.PI, true);
+          }
+          this.saveState.currentDistrictId = m.fromDist.id;
+          writeSave(this.saveState);
+          this.startDriving();
+          const title = this.saveState.settings.lang === 'ml' ? missionDef.titleMl : missionDef.titleEn;
+          this.hud.showToast(`🎯 ${title}`, 3200);
+        }
+      },
       onPauseToMenu: () => {
         this.isPlaying = false;
         this.soundEngine.setEnabled(false);
@@ -168,13 +195,35 @@ class KeralaOpenWorldGame {
 
   _bindMissionButton() {
     const btn = document.getElementById('btn-mission-action');
-    if (!btn) return;
-    btn.addEventListener('click', () => {
-      if (this.missions.activeMission) {
-        this.missions.cancelMission();
-      } else {
-        const nearest = this._getNearestDistrict();
-        this.missions.startRandomMission(this.physics.spec, nearest);
+    if (btn) {
+      btn.addEventListener('click', () => {
+        if (this.missions.activeMission) {
+          this.missions.cancelMission();
+        } else {
+          const nearest = this._getNearestDistrict();
+          this.missions.startRandomMission(this.physics.spec, nearest);
+        }
+      });
+    }
+
+    const refuelBtn = document.getElementById('btn-refuel');
+    if (refuelBtn) {
+      refuelBtn.addEventListener('click', () => {
+        if (!this.physics) return;
+        const cost = this.saveState.money >= 50 ? 50 : 0;
+        this.saveState.money -= cost;
+        this.physics.refuel();
+        writeSave(this.saveState);
+        this.hud.showToast(cost > 0 ? '⛽ Refueled! (-₹50)' : '⛽ Emergency Refuel!', 2200);
+      });
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Escape' && this.isPlaying) {
+        this.isPlaying = false;
+        this.soundEngine.setEnabled(false);
+        writeSave(this.saveState);
+        this.menus.showScreen('pause');
       }
     });
   }
@@ -297,6 +346,12 @@ class KeralaOpenWorldGame {
             `🎉 ${t(lang, 'missionComplete')} +₹${completed.reward} • +${completed.xp} XP`,
             4200
           );
+        },
+        () => {
+          this.saveState.money += 120;
+          this.saveState.xp += 20;
+          writeSave(this.saveState);
+          this.hud.showToast('🏁 Bus Stop Checkpoint! +₹120 • +20 XP', 2600);
         }
       );
 

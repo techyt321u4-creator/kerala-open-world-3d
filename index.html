@@ -23,13 +23,43 @@
 
       <div class="menu-buttons">
         <button id="btn-start-game" class="btn-primary">കളി ആരംഭിക്കുക</button>
+        <button id="btn-open-missions" class="btn-secondary">🎯 ദൗത്യങ്ങൾ (Missions)</button>
         <button id="btn-open-garage" class="btn-secondary">വാഹനം തിരഞ്ഞെടുക്കുക</button>
         <button id="btn-open-map" class="btn-secondary">മാപ്പ്</button>
         <button id="btn-open-settings" class="btn-secondary">ക്രമീകരണങ്ങൾ</button>
       </div>
       <div class="controls-hint">
-        Desktop: WASD / Arrows • Space: Handbrake • C: Camera • H: Horn • L: Lights • R: Reverse
+        Desktop: WASD / Arrows • Space: Handbrake • C: Camera • H: Horn • L: Lights • R: Reverse • Esc: Pause
       </div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY SCREEN -->
+  <div id="screen-pause" class="overlay-screen hidden">
+    <div class="menu-card pause-card">
+      <div class="kerala-badge">⏸️ GAME PAUSED</div>
+      <h2 id="pause-title">കളി നിർത്തിയിരിക്കുന്നു</h2>
+      <div class="menu-buttons">
+        <button id="btn-pause-resume" class="btn-primary">▶️ തുടരുക (Resume)</button>
+        <button id="btn-pause-restart" class="btn-secondary">🔄 റീസ്റ്റാർട്ട് (Restart)</button>
+        <button id="btn-pause-missions" class="btn-secondary">🎯 ദൗത്യങ്ങൾ (Missions)</button>
+        <button id="btn-pause-garage" class="btn-secondary">🚌 ഗാരേജ് (Garage)</button>
+        <button id="btn-pause-map" class="btn-secondary">🗺️ മാപ്പ് (Map)</button>
+        <button id="btn-pause-settings" class="btn-secondary">⚙️ ക്രമീകരണങ്ങൾ (Settings)</button>
+        <button id="btn-pause-menu" class="btn-back">🏠 പ്രധാന മെനു (Main Menu)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MISSION SELECTION SCREEN -->
+  <div id="screen-missions" class="overlay-screen hidden">
+    <div class="panel-container">
+      <div class="panel-header">
+        <button id="btn-missions-back" class="btn-back">തിരികെ പോകുക</button>
+        <h2 id="missions-title">ദൗത്യങ്ങൾ (Missions)</h2>
+        <div></div>
+      </div>
+      <div id="missions-list" class="missions-grid"></div>
     </div>
   </div>
 
@@ -80,6 +110,12 @@
           <div class="hud-pill wallet-row">
             <span id="hud-money">₹2500</span>
             <span id="hud-xp">0 XP</span>
+          </div>
+          <div class="hud-pill fuel-row">
+            <span>⛽</span>
+            <div class="fuel-bar-wrap"><div id="hud-fuel-bar" class="fuel-bar-fill"></div></div>
+            <span id="hud-fuel-pct">100%</span>
+            <button id="btn-refuel" class="refuel-btn hidden">Refuel</button>
           </div>
         </div>
       </div>

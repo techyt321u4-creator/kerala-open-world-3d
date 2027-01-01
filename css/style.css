@@ -627,3 +627,76 @@ button:active {
     font-size: 10px;
   }
 }
+
+/* Fuel Gauge & Refuel Button */
+.fuel-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+.fuel-bar-wrap {
+  width: 68px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.fuel-bar-fill {
+  width: 100%;
+  height: 100%;
+  background: #00e676;
+  transition: width 0.2s, background 0.2s;
+}
+.refuel-btn {
+  background: #ffb300;
+  color: #111;
+  border: none;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Pause & Missions Grid */
+.pause-card h2 {
+  margin: 6px 0 14px;
+  color: #fff;
+}
+.missions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  padding: 8px 0;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.mission-select-card {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mission-select-card h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  color: #ffd54f;
+}
+.mission-select-card p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #cfd8dc;
+}
+.mission-reward-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  color: #80cbc4;
+  font-weight: 700;
+}

@@ -1,5 +1,6 @@
 import { VEHICLES_DATA } from '../data/vehiclesData.js';
 import { KERALA_DISTRICTS } from '../data/keralaMapData.js';
+import { CURATED_MISSIONS } from '../gameplay/missions.js';
 import { t } from '../i18n.js';
 
 export class MenuController {
@@ -7,6 +8,8 @@ export class MenuController {
     this.cb = callbacks;
     this.screens = {
       menu: document.getElementById('screen-main-menu'),
+      pause: document.getElementById('screen-pause'),
+      missions: document.getElementById('screen-missions'),
       garage: document.getElementById('screen-garage'),
       map: document.getElementById('screen-map'),
       settings: document.getElementById('screen-settings'),
@@ -29,6 +32,11 @@ export class MenuController {
     };
 
     bind('btn-start-game', () => this.cb.onStartGame());
+    bind('btn-open-missions', () => {
+      this.prevScreen = 'menu';
+      this.renderMissions(this.cb.getState());
+      this.showScreen('missions');
+    });
     bind('btn-open-garage', () => {
       this.prevScreen = 'menu';
       this.renderGarage(this.cb.getState());
@@ -45,6 +53,7 @@ export class MenuController {
       this.showScreen('settings');
     });
 
+    bind('btn-missions-back', () => this.showScreen(this.prevScreen));
     bind('btn-garage-back', () => this.showScreen(this.prevScreen));
     bind('btn-garage-drive', () => this.cb.onStartGame());
 
@@ -53,10 +62,38 @@ export class MenuController {
 
     bind('btn-settings-back', () => this.showScreen(this.prevScreen));
 
-    // In-game HUD pause/map/garage shortcuts
-    bind('btn-hud-menu', () => {
+    // Pause Menu buttons
+    bind('btn-pause-resume', () => this.cb.onStartGame());
+    bind('btn-pause-restart', () => this.cb.onRestartGame());
+    bind('btn-pause-missions', () => {
+      this.prevScreen = 'pause';
+      this.renderMissions(this.cb.getState());
+      this.showScreen('missions');
+    });
+    bind('btn-pause-garage', () => {
+      this.prevScreen = 'pause';
+      this.renderGarage(this.cb.getState());
+      this.showScreen('garage');
+    });
+    bind('btn-pause-map', () => {
+      this.prevScreen = 'pause';
+      this.renderMap(this.cb.getState());
+      this.showScreen('map');
+    });
+    bind('btn-pause-settings', () => {
+      this.prevScreen = 'pause';
+      this.renderSettings(this.cb.getState());
+      this.showScreen('settings');
+    });
+    bind('btn-pause-menu', () => {
       this.cb.onPauseToMenu();
       this.showScreen('menu');
+    });
+
+    // In-game HUD pause/map/garage shortcuts
+    bind('btn-hud-menu', () => {
+      this.cb.onPause();
+      this.showScreen('pause');
     });
     bind('btn-hud-map', () => {
       this.prevScreen = 'hud';
@@ -68,6 +105,33 @@ export class MenuController {
       this.renderGarage(this.cb.getState());
       this.showScreen('garage');
     });
+  }
+
+  renderMissions(state) {
+    const lang = state.settings.lang;
+    const list = document.getElementById('missions-list');
+    if (!list) return;
+    list.innerHTML = '';
+
+    for (const m of CURATED_MISSIONS) {
+      const card = document.createElement('div');
+      card.className = 'mission-select-card';
+      card.innerHTML = `
+        <div>
+          <h3>${lang === 'ml' ? m.titleMl : m.titleEn}</h3>
+          <p>${lang === 'ml' ? m.descMl : m.descEn}</p>
+        </div>
+        <div class="mission-reward-row">
+          <span>🏁 ${m.checkpoints} Stop(s)</span>
+          <span>₹${m.reward} • ${m.xp} XP</span>
+        </div>
+        <button class="btn-primary">${lang === 'ml' ? 'ദൗത്യം ആരംഭിക്കുക' : 'Start Mission'}</button>
+      `;
+      card.querySelector('button').addEventListener('click', () => {
+        this.cb.onStartCuratedMission(m);
+      });
+      list.appendChild(card);
+    }
   }
 
   applyLanguage(state) {

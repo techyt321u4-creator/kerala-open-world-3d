@@ -111,31 +111,111 @@ export function buildVehicleMesh(spec, isPlayer = true) {
 
   // Body Geometry by Vehicle Category
   if (spec.category === 'bus') {
-    // Lower skirt & upper body
-    const lower = new THREE.Mesh(new THREE.BoxGeometry(W, H * 0.45, L), primaryMat);
-    lower.position.y = r * 0.8 + H * 0.22;
-    const upper = new THREE.Mesh(new THREE.BoxGeometry(W * 0.98, H * 0.42, L * 0.98), secondaryMat);
-    upper.position.y = r * 0.8 + H * 0.66;
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(W * 0.94, 0.14, L * 0.95), accentMat);
-    roof.position.y = r * 0.8 + H * 0.88;
+    const baseY = r * 0.85;
+    // Lower skirt & upper window frame
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(W, H * 0.42, L), primaryMat);
+    lower.position.y = baseY + H * 0.21;
 
-    // Front Windshield
-    const wind = new THREE.Mesh(new THREE.BoxGeometry(W * 0.88, H * 0.34, 0.08), glassMat);
-    wind.position.set(0, r * 0.8 + H * 0.66, L * 0.495);
+    // Classic Kerala livery accent stripe along the waist
+    const waistStripe = new THREE.Mesh(new THREE.BoxGeometry(W + 0.02, 0.18, L + 0.02), accentMat);
+    waistStripe.position.y = baseY + H * 0.41;
 
-    // Side windows strip
-    const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(W + 0.02, H * 0.28, L * 0.82), glassMat);
-    sideGlass.position.set(0, r * 0.8 + H * 0.66, -0.1);
+    // Upper side pillars + roof cap (leaving interior visible through windows)
+    const roofCap = new THREE.Mesh(new THREE.BoxGeometry(W * 0.98, H * 0.14, L * 0.98), secondaryMat);
+    roofCap.position.y = baseY + H * 0.84;
 
-    // Destination board
+    // Front & Rear end caps for upper cabin
+    const frontFace = new THREE.Mesh(new THREE.BoxGeometry(W * 0.98, H * 0.42, 0.28), secondaryMat);
+    frontFace.position.set(0, baseY + H * 0.62, L * 0.48);
+    const rearFace = new THREE.Mesh(new THREE.BoxGeometry(W * 0.98, H * 0.42, 0.28), primaryMat);
+    rearFace.position.set(0, baseY + H * 0.62, -L * 0.48);
+
+    // Individual side window pillars (authentic Kerala bus look)
+    const numPillars = 7;
+    for (let p = 0; p < numPillars; p++) {
+      const pz = -L * 0.42 + (p / (numPillars - 1)) * (L * 0.84);
+      const pilL = new THREE.Mesh(new THREE.BoxGeometry(0.12, H * 0.38, 0.18), secondaryMat);
+      pilL.position.set(-W * 0.485, baseY + H * 0.61, pz);
+      const pilR = new THREE.Mesh(new THREE.BoxGeometry(0.12, H * 0.38, 0.18), secondaryMat);
+      pilR.position.set(W * 0.485, baseY + H * 0.61, pz);
+      bodyGroup.add(pilL, pilR);
+    }
+
+    // Side window glass panes
+    const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(W * 0.96, H * 0.34, L * 0.86), glassMat);
+    sideGlass.position.set(0, baseY + H * 0.61, 0);
+
+    // Front Panoramic Windshield + Twin Wipers
+    const wind = new THREE.Mesh(new THREE.BoxGeometry(W * 0.88, H * 0.33, 0.08), glassMat);
+    wind.position.set(0, baseY + H * 0.63, L * 0.496);
+    const wiperL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.52, 0.04), darkMat);
+    wiperL.position.set(-W * 0.2, baseY + H * 0.52, L * 0.504);
+    wiperL.rotation.z = 0.25;
+    const wiperR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.52, 0.04), darkMat);
+    wiperR.position.set(W * 0.2, baseY + H * 0.52, L * 0.504);
+    wiperR.rotation.z = 0.25;
+
+    // Front Grille & Heavy Steel Bumpers
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(W * 0.52, 0.36, 0.08), darkMat);
+    grille.position.set(0, baseY + 0.42, L * 0.502);
+    const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(W * 1.02, 0.22, 0.18), darkMat);
+    frontBumper.position.set(0, baseY + 0.14, L * 0.51);
+    const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(W * 1.02, 0.22, 0.18), darkMat);
+    rearBumper.position.set(0, baseY + 0.14, -L * 0.51);
+
+    // Folding Passenger Doors on Left Side (-X)
+    const doorMat = new THREE.MeshLambertMaterial({ color: 0x263238 });
+    const frontDoor = new THREE.Mesh(new THREE.BoxGeometry(0.08, H * 0.66, 0.92), doorMat);
+    frontDoor.position.set(-W * 0.502, baseY + H * 0.36, L * 0.34);
+    const rearDoor = new THREE.Mesh(new THREE.BoxGeometry(0.08, H * 0.66, 0.92), doorMat);
+    rearDoor.position.set(-W * 0.502, baseY + H * 0.36, -L * 0.22);
+
+    // Rear Glass & Kerala License Plate
+    const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(W * 0.72, H * 0.24, 0.08), glassMat);
+    rearGlass.position.set(0, baseY + H * 0.66, -L * 0.496);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.04), new THREE.MeshBasicMaterial({ color: 0xffeb3b }));
+    plate.position.set(0, baseY + 0.34, -L * 0.505);
+
+    // Interior Passenger Seats (2+2 rows)
+    const seatMat = new THREE.MeshLambertMaterial({
+      color: spec.id.includes('ksrtc') ? 0x1565c0 : 0xc62828
+    });
+    const seatRows = Math.floor(L * 0.65);
+    for (let s = 0; s < seatRows; s++) {
+      const sz = -L * 0.34 + s * 0.95;
+      if (sz > L * 0.26) break;
+      const seatL = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.42), seatMat);
+      seatL.position.set(-W * 0.27, baseY + H * 0.42, sz);
+      const seatR = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.42), seatMat);
+      seatR.position.set(W * 0.27, baseY + H * 0.42, sz);
+      bodyGroup.add(seatL, seatR);
+    }
+
+    // Roof Carrier (Ordinary/Local/Private) OR AC Pod (Swift/Tourist)
+    if (spec.id === 'ksrtc_swift' || spec.id === 'tourist_bus') {
+      const acPod = new THREE.Mesh(new THREE.BoxGeometry(W * 0.56, 0.26, L * 0.48), secondaryMat);
+      acPod.position.set(0, baseY + H * 0.95, 0);
+      bodyGroup.add(acPod);
+    } else {
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(W * 0.84, 0.12, L * 0.68), darkMat);
+      rack.position.set(0, baseY + H * 0.93, -0.3);
+      bodyGroup.add(rack);
+    }
+
+    // Illuminated Destination Board
     const boardTex = createDestinationBoardTexture(spec.brandText);
     const board = new THREE.Mesh(
-      new THREE.PlaneGeometry(W * 0.68, 0.36),
+      new THREE.PlaneGeometry(W * 0.72, 0.38),
       new THREE.MeshBasicMaterial({ map: boardTex })
     );
-    board.position.set(0, r * 0.8 + H * 0.83, L * 0.498);
+    board.position.set(0, baseY + H * 0.83, L * 0.501);
 
-    bodyGroup.add(lower, upper, roof, wind, sideGlass, board);
+    bodyGroup.add(
+      lower, waistStripe, roofCap, frontFace, rearFace,
+      sideGlass, wind, wiperL, wiperR, grille,
+      frontBumper, rearBumper, frontDoor, rearDoor,
+      rearGlass, plate, board
+    );
   } else if (spec.category === 'bike') {
     const frame = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, L * 0.65), primaryMat);
     frame.position.set(0, r + 0.3, 0);

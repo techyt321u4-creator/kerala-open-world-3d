@@ -13,9 +13,10 @@ export class VehiclePhysics {
     this.roll = 0;
     this.wheelSpin = 0;
     this.gear = 'N'; // D, R, N
+    this.fuel = 100; // 0..100%
   }
 
-  resetAt(x, y, z, heading = Math.PI) {
+  resetAt(x, y, z, heading = Math.PI, resetFuel = false) {
     this.x = x;
     this.y = y;
     this.z = z;
@@ -25,13 +26,18 @@ export class VehiclePhysics {
     this.pitch = 0;
     this.roll = 0;
     this.gear = 'N';
+    if (resetFuel) this.fuel = 100;
+  }
+
+  refuel() {
+    this.fuel = 100;
   }
 
   update(dt, input, getSurfaceHeight, meshRig, time) {
     const safeDt = Math.min(dt, 0.05);
     const maxSpeedMS = this.spec.maxSpeed / 3.6;
 
-    // 1. Throttle, Brake & Reverse
+    // 1. Throttle, Brake, Reverse & Fuel
     let targetAccel = 0;
     if (input.handbrake) {
       // Strong handbrake deceleration
@@ -39,7 +45,7 @@ export class VehiclePhysics {
       this.speed -= sign * this.spec.brakeForce * 1.45 * safeDt;
       if (Math.abs(this.speed) < 0.4) this.speed = 0;
     } else {
-      if (input.throttle > 0) {
+      if (input.throttle > 0 && this.fuel > 0) {
         const speedRatio = Math.max(0, this.speed / maxSpeedMS);
         const torqueCurve = Math.max(0.15, 1 - speedRatio * 0.82);
         if (input.reverseMode) {
@@ -47,12 +53,14 @@ export class VehiclePhysics {
         } else {
           targetAccel = this.spec.accel * torqueCurve * input.throttle;
         }
+        const burnRate = (this.spec.category === 'bus' || this.spec.category === 'truck') ? 0.48 : 0.30;
+        this.fuel = Math.max(0, this.fuel - burnRate * input.throttle * safeDt);
       }
 
       if (input.brake > 0) {
         if (this.speed > 0.5) {
           targetAccel -= this.spec.brakeForce * input.brake;
-        } else {
+        } else if (this.fuel > 0) {
           // Hold brake to reverse
           targetAccel -= this.spec.accel * 0.55 * input.brake;
         }

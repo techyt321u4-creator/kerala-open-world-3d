@@ -164,6 +164,55 @@ export function buildEnvironment(scene, quality = 'medium') {
       streetLampGlows.push(bulb);
     }
 
+    // Kerala Bus Stop Waiting Shelter at every district
+    const bs = new THREE.Group();
+    const bsRoof = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.25, 2.8), new THREE.MeshLambertMaterial({ color: 0x0277bd }));
+    bsRoof.position.y = 3.1;
+    const bsBack = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.8, 0.2), wallMatWhite);
+    bsBack.position.set(0, 1.4, -1.2);
+    const bsBench = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.45, 0.7), new THREE.MeshLambertMaterial({ color: 0x8d6e63 }));
+    bsBench.position.set(0, 0.55, -0.6);
+    const bsSign = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 0.12), new THREE.MeshBasicMaterial({ color: 0xffd600 }));
+    bsSign.position.set(3.4, 2.8, 0);
+    bs.add(bsRoof, bsBack, bsBench, bsSign);
+    bs.position.set(d.x + 15, d.elevation, d.z + 10);
+    group.add(bs);
+
+    // Village / Town School Building
+    const school = new THREE.Group();
+    const schBody = new THREE.Mesh(new THREE.BoxGeometry(13, 4.4, 7), new THREE.MeshLambertMaterial({ color: 0xfff3e0 }));
+    schBody.position.y = 2.2;
+    const schRoof = new THREE.Mesh(new THREE.BoxGeometry(13.8, 0.5, 7.8), roofMatTile);
+    schRoof.position.y = 4.65;
+    school.add(schBody, schRoof);
+    school.position.set(d.x - 24, d.elevation, d.z - 22);
+    group.add(school);
+
+    // Railway Crossing (Level Crossing) near major rail corridor towns
+    if (d.type === 'metro_city' || d.type === 'fort_paddy' || d.type === 'backwater') {
+      const rx = d.x + 28;
+      const rz = d.z - 34;
+      const ry = getTerrainHeight(rx, rz);
+      const railMat = new THREE.MeshLambertMaterial({ color: 0x455a64 });
+      const tieMat = new THREE.MeshLambertMaterial({ color: 0x5d4037 });
+      for (const roff of [-0.8, 0.8]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 34), railMat);
+        rail.position.set(rx + roff, ry + 0.08, rz);
+        group.add(rail);
+      }
+      for (let t = -15; t <= 15; t += 2) {
+        const tie = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.35), tieMat);
+        tie.position.set(rx, ry + 0.05, rz + t);
+        group.add(tie);
+      }
+      const gatePost = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.2, 0.3), new THREE.MeshLambertMaterial({ color: 0xd32f2f }));
+      gatePost.position.set(rx - 2.4, ry + 1.1, rz);
+      const gateArm = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: 0xffeb3b }));
+      gateArm.position.set(rx, ry + 1.6, rz);
+      gateArm.rotation.z = 0.35; // Open barrier
+      group.add(gatePost, gateArm);
+    }
+
     // Iconic District-Specific Landmarks
     if (d.type === 'lighthouse') {
       // Thangassery Lighthouse (Kollam)

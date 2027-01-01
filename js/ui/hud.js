@@ -13,6 +13,9 @@ export class HUDController {
     this.missionBtn = document.getElementById('btn-mission-action');
     this.toastEl = document.getElementById('hud-toast');
     this.mirrorEl = document.getElementById('rear-mirror-hud');
+    this.fuelBarEl = document.getElementById('hud-fuel-bar');
+    this.fuelPctEl = document.getElementById('hud-fuel-pct');
+    this.refuelBtn = document.getElementById('btn-refuel');
     this.minimapCanvas = document.getElementById('minimap-canvas');
     this.minimapCtx = this.minimapCanvas ? this.minimapCanvas.getContext('2d') : null;
 
@@ -39,6 +42,17 @@ export class HUDController {
     if (this.moneyEl) this.moneyEl.textContent = `₹${saveState.money}`;
     if (this.xpEl) this.xpEl.textContent = `${saveState.xp} XP`;
 
+    // Fuel bar & Refuel button
+    const fuelPct = Math.round(physics.fuel);
+    if (this.fuelBarEl) {
+      this.fuelBarEl.style.width = `${fuelPct}%`;
+      this.fuelBarEl.style.background = fuelPct > 25 ? '#00e676' : fuelPct > 10 ? '#ffb300' : '#ff1744';
+    }
+    if (this.fuelPctEl) this.fuelPctEl.textContent = `${fuelPct}%`;
+    if (this.refuelBtn) {
+      this.refuelBtn.classList.toggle('hidden', fuelPct >= 45);
+    }
+
     // Rear-view mirror visibility in 1st person cockpit
     if (this.mirrorEl) {
       this.mirrorEl.classList.toggle('hidden', cameraMode !== 1);
@@ -62,7 +76,11 @@ export class HUDController {
         const destName = lang === 'ml'
           ? (m.stage === 'pickup' ? m.fromDist.nameMl : m.toDist.nameMl)
           : (m.stage === 'pickup' ? m.fromDist.nameEn : m.toDist.nameEn);
-        const actionHint = m.stage === 'pickup' ? t(lang, 'pickupPrompt') : t(lang, 'dropoffPrompt');
+        const actionHint = m.stage === 'pickup'
+          ? t(lang, 'pickupPrompt')
+          : m.stage === 'checkpoint'
+            ? (lang === 'ml' ? 'അടുത്ത ബസ് സ്റ്റോപ്പ് ചെക്ക്‌പോയിന്റിലേക്ക് ഓടിക്കുക' : 'Drive to the next Bus Stop Checkpoint (Cyan)')
+            : t(lang, 'dropoffPrompt');
         this.missionTextEl.innerHTML =
           `<strong>${typeLabel}</strong> • ${destName} (${missionInfo.distanceMeters}m)<br><small>${actionHint}</small>`;
         this.missionBtn.textContent = t(lang, 'cancelMission');
@@ -113,14 +131,12 @@ export class HUDController {
       ctx.fill();
     }
 
-    // Active mission target
-    if (missionInfo && missionInfo.mission) {
-      const m = missionInfo.mission;
-      const tx = m.stage === 'pickup' ? m.pickupX : m.dropoffX;
-      const tz = m.stage === 'pickup' ? m.pickupZ : m.dropoffZ;
-      ctx.fillStyle = m.stage === 'pickup' ? '#00e676' : '#ffd600';
+    // Active mission target / checkpoint
+    if (missionInfo && missionInfo.mission && missionInfo.currentStop) {
+      const stop = missionInfo.currentStop;
+      ctx.fillStyle = stop.kind === 'pickup' ? '#00e676' : stop.kind === 'checkpoint' ? '#00e5ff' : '#ffd600';
       ctx.beginPath();
-      ctx.arc(toMapX(tx), toMapY(tz), 4.5, 0, Math.PI * 2);
+      ctx.arc(toMapX(stop.x), toMapY(stop.z), 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
